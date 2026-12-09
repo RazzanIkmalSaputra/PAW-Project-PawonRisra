@@ -251,15 +251,27 @@
       toggleKeranjang();
     }
 
-    // --- 2. LOGIKA AI GEMINI ---
+// --- 2. LOGIKA AI GEMINI (AMAN DARI XSS) ---
     document.addEventListener('DOMContentLoaded', () => {
       const chatBox = document.getElementById('chat-box');
       const chatInput = document.getElementById('chat-input');
       const sendBtn = document.getElementById('send-btn');
 
-      const appendMessage = (sender, text) => {
+      const setSafeChatContent = (element, sender, text, isItalic = false, isError = false) => {
+        element.textContent = ''; // Bersihkan isi dengan aman
+        const strong = document.createElement('strong');
+        strong.textContent = `${sender}: `;
+        element.appendChild(strong);
+
+        const contentSpan = document.createElement(isItalic ? 'em' : 'span');
+        if (isError) contentSpan.style.color = 'red';
+        contentSpan.textContent = text; // textContent otomatis me-escape karakter < > & " '
+        element.appendChild(contentSpan);
+      };
+
+      const appendMessage = (sender, text, isItalic = false) => {
         const msgElement = document.createElement('div');
-        msgElement.innerHTML = `<strong>${sender}:</strong> ${text}`;
+        setSafeChatContent(msgElement, sender, text, isItalic, false);
         msgElement.style.marginBottom = '8px';
         msgElement.style.padding = '10px';
         msgElement.style.backgroundColor = sender === 'Kamu' ? '#fef3c7' : '#ffffff';
@@ -276,7 +288,7 @@
         appendMessage('Kamu', message);
         chatInput.value = '';
         sendBtn.disabled = true;
-        const loadingMsg = appendMessage('AI', '<em>Sedang berpikir...</em>');
+        const loadingMsg = appendMessage('AI', 'Sedang berpikir...', true);
 
         try {
           const response = await fetch('/api/chat', {
@@ -285,11 +297,13 @@
             body: JSON.stringify({ message })
           });
           const result = await response.json();
-          loadingMsg.innerHTML = result.success 
-            ? `<strong>AI:</strong> ${result.data.reply}` 
-            : `<strong>AI (Error):</strong> <span style="color: red;">${result.message}</span>`;
+          if (result.success) {
+            setSafeChatContent(loadingMsg, 'AI', result.data.reply);
+          } else {
+            setSafeChatContent(loadingMsg, 'AI (Error)', result.message, false, true);
+          }
         } catch (error) {
-          loadingMsg.innerHTML = `<strong>AI (Error):</strong> <span style="color: red;">Gagal terhubung.</span>`;
+          setSafeChatContent(loadingMsg, 'AI (Error)', 'Gagal terhubung.', false, true);
         } finally {
           sendBtn.disabled = false;
         }
