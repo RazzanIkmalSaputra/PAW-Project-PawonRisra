@@ -1,5 +1,19 @@
-const { model } = require('../config/gemini');
+const { genAI } = require('../config/gemini');
 const Produk = require('../models/product.model');
+
+// Urutan model: yang pertama dicoba dulu, sisanya cadangan
+const MODELS = [
+    'gemini-3.5-flash',
+    'gemini-3.5-flash-lite',
+    'gemini-2.5-flash',
+    'gemini-2.0-flash',
+];
+
+const MAX_RETRY = 2;        // percobaan per model untuk error sementara
+const RETRY_DELAY_MS = 1500;
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const isTemporaryError = (error) => [429, 500, 503].includes(error.status);
 
 const generateChatResponse = async (userMessage) => {
     try {
@@ -15,7 +29,7 @@ const generateChatResponse = async (userMessage) => {
         }
 
         // Memformat data produk agar mudah dipahami AI
-        const productData = products && products.length > 0 
+        const productData = products && products.length > 0
             ? products.map(p => `- ${p.nama}: Rp${p.harga} (Kategori: ${p.kategori}). Detail: ${p.keunggulan}`).join('\n')
             : 'Belum ada produk.';
 
@@ -32,16 +46,38 @@ const generateChatResponse = async (userMessage) => {
             2. Berikan jawaban yang singkat, padat, dan ramah.
         `;
 
-        // Memulai sesi obrolan dengan Gemini
-        const chat = model.startChat({
-            history: [
-                { role: "user", parts: [{ text: systemInstruction }] },
-                { role: "model", parts: [{ text: "Baik, saya mengerti. Saya hanya akan menjawab seputar produk Pawon Risra." }] }
-            ],
-        });
+        let lastError;
 
-        const result = await chat.sendMessage(userMessage);
-        return result.response.text();
+        // Coba tiap model; kalau gagal, pindah ke model cadangan
+        for (const modelName of MODELS) {
+            const model = genAI.getGenerativeModel({ model: modelName });
+
+            for (let attempt = 1; attempt <= MAX_RETRY; attempt++) {
+                try {
+                    const chat = model.startChat({
+                        history: [
+                            { role: "user", parts: [{ text: systemInstruction }] },
+                            { role: "model", parts: [{ text: "Baik, saya mengerti. Saya hanya akan menjawab seputar produk Pawon Risra." }] }
+                        ],
+                    });
+
+                    const result = await chat.sendMessage(userMessage);
+                    return result.response.text();
+                } catch (error) {
+                    lastError = error;
+                    console.error(`Model ${modelName} gagal (percobaan ${attempt}): ${error.status || ''} ${error.message}`);
+
+                    // Error permanen (404, 400, 403): langsung ganti model
+                    if (!isTemporaryError(error)) break;
+
+                    // Error sementara (503/429/500): tunggu lalu coba lagi
+                    if (attempt < MAX_RETRY) await sleep(RETRY_DELAY_MS * attempt);
+                }
+            }
+            console.error('Pindah ke model cadangan berikutnya...');
+        }
+
+        throw lastError;
 
     } catch (error) {
         console.error('Error in Gemini Service:', error);
