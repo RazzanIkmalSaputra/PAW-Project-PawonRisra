@@ -1,9 +1,40 @@
 // controllers/product.controller.js
 const Product = require('../models/product.model');
 
-// ==========================================
-// ENDPOINT REST API (Untuk Postman / Thunder Client)
-// ==========================================
+// Helper Sanitasi & Validasi Input Produk
+function sanitizeAndValidateProduct(body) {
+  const cleanText = (val) =>
+    typeof val === 'string'
+      ? val.trim().replace(/<[^>]*>/g, '') // Hapus spasi tepi & tag HTML
+      : '';
+
+  const nama = cleanText(body.nama);
+  const kategori = cleanText(body.kategori);
+  const keunggulan = cleanText(body.keunggulan);
+  const hargaNum = Number(body.harga);
+
+  const errors = [];
+  if (!nama || nama.length < 2) {
+    errors.push('Nama produk wajib diisi minimal 2 karakter.');
+  }
+  if (!kategori) {
+    errors.push('Kategori produk wajib diisi.');
+  }
+  if (
+    body.harga === undefined ||
+    body.harga === '' ||
+    !Number.isInteger(hargaNum) ||
+    hargaNum <= 0 ||
+    hargaNum > 2147483647
+  ) {
+    errors.push('Harga harus berupa bilangan bulat positif maksimal Rp 2.147.483.647.');
+  }
+
+  return {
+    errors,
+    data: { nama, kategori, harga: hargaNum, keunggulan }
+  };
+}
 
 // READ ALL - Menampilkan semua produk
 exports.getAllProductsAPI = async (req, res) => {
@@ -11,7 +42,7 @@ exports.getAllProductsAPI = async (req, res) => {
     const products = await Product.findAll();
     res.json({ sukses: true, data: products });
   } catch (error) {
-    res.status(500).json({ sukses: false, pesan: error.message });
+    res.status(500).json({ sukses: false, pesan: 'Terjadi kesalahan pada server.' });
   }
 };
 
@@ -19,36 +50,43 @@ exports.getAllProductsAPI = async (req, res) => {
 exports.getProductByIdAPI = async (req, res) => {
   try {
     const product = await Product.findByPk(req.params.id);
-    if (!product) return res.status(404).json({ pesan: 'Produk tidak ditemukan' });
+    if (!product) return res.status(404).json({ sukses: false, pesan: 'Produk tidak ditemukan' });
     res.json({ sukses: true, data: product });
   } catch (error) {
-    res.status(500).json({ sukses: false, pesan: error.message });
+    res.status(500).json({ sukses: false, pesan: 'Terjadi kesalahan pada server.' });
   }
 };
 
-// CREATE - Menambah produk baru
+// CREATE - Menambah produk baru (Dengan Validasi & Sanitasi)
 exports.createProductAPI = async (req, res) => {
   try {
-    const { nama, kategori, harga, keunggulan } = req.body;
-    const newProduct = await Product.create({ nama, kategori, harga, keunggulan });
+    const { errors, data } = sanitizeAndValidateProduct(req.body);
+    if (errors.length > 0) {
+      return res.status(400).json({ sukses: false, pesan: 'Validasi gagal', errors });
+    }
+
+    const newProduct = await Product.create(data);
     res.status(201).json({ sukses: true, pesan: 'Produk berhasil ditambahkan', data: newProduct });
   } catch (error) {
-    res.status(500).json({ sukses: false, pesan: error.message });
+    res.status(500).json({ sukses: false, pesan: 'Gagal menyimpan produk ke database.' });
   }
 };
 
-// UPDATE - Memperbarui produk
+// UPDATE - Memperbarui produk (Dengan Validasi & Sanitasi)
 exports.updateProductAPI = async (req, res) => {
   try {
-    const { nama, kategori, harga, keunggulan } = req.body;
     const product = await Product.findByPk(req.params.id);
-    
-    if (!product) return res.status(404).json({ pesan: 'Produk tidak ditemukan' });
+    if (!product) return res.status(404).json({ sukses: false, pesan: 'Produk tidak ditemukan' });
 
-    await product.update({ nama, kategori, harga, keunggulan });
+    const { errors, data } = sanitizeAndValidateProduct(req.body);
+    if (errors.length > 0) {
+      return res.status(400).json({ sukses: false, pesan: 'Validasi gagal', errors });
+    }
+
+    await product.update(data);
     res.json({ sukses: true, pesan: 'Produk berhasil diperbarui', data: product });
   } catch (error) {
-    res.status(500).json({ sukses: false, pesan: error.message });
+    res.status(500).json({ sukses: false, pesan: 'Gagal memperbarui produk.' });
   }
 };
 
@@ -56,11 +94,11 @@ exports.updateProductAPI = async (req, res) => {
 exports.deleteProductAPI = async (req, res) => {
   try {
     const product = await Product.findByPk(req.params.id);
-    if (!product) return res.status(404).json({ pesan: 'Produk tidak ditemukan' });
+    if (!product) return res.status(404).json({ sukses: false, pesan: 'Produk tidak ditemukan' });
 
     await product.destroy();
     res.json({ sukses: true, pesan: 'Produk berhasil dihapus' });
   } catch (error) {
-    res.status(500).json({ sukses: false, pesan: error.message });
+    res.status(500).json({ sukses: false, pesan: 'Gagal menghapus produk.' });
   }
 };
