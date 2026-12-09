@@ -56,19 +56,15 @@ app.use('/api/chat', chatRoutes);
 app.use('/', routes);
 
 // 4. SINKRONISASI DATABASE
-sequelize.sync({ alter: true })
-  .then(() => console.log('Database PostgreSQL terhubung dan tersinkronisasi.'))
-  .catch(err => console.error('Gagal terhubung ke database:', err));
+// 4. SINKRONISASI DATABASE & 6. START SERVER
+if (require.main === module) {
+  sequelize.sync({ alter: true })
+    .then(() => console.log('Database PostgreSQL terhubung dan tersinkronisasi.'))
+    .catch(err => console.error('Gagal terhubung ke database:', err));
 
-// 5. HANDLER 404
-app.use((req, res) => {
-  if (req.originalUrl.startsWith('/api')) {
-    return res.status(404).json({ sukses: false, pesan: 'Endpoint tidak ditemukan' });
-  }
-  res.status(404).send('Halaman tidak ditemukan');
-});
+  app.listen(config.port, () => {
+    console.log(`Server jalan di http://localhost:${config.port}`);
+  });
+}
 
-// 6. START SERVER
-app.listen(config.port, () => {
-  console.log(`Server jalan di http://localhost:${config.port}`);
-});
+module.exports = app;
