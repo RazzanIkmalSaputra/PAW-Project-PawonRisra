@@ -42,8 +42,8 @@ const generateChatResponse = async (userMessage) => {
             ${productData}
 
             ATURAN KETAT:
-            1. Jika pengguna bertanya di luar konteks produk di atas, TOLAK secara sopan dan arahkan pengguna kembali ke topik camilan Pawon Risra.
-            2. Berikan jawaban yang singkat, padat, dan ramah.
+1. Jika pengguna bertanya di luar konteks produk di atas, TOLAK secara sopan dan arahkan pengguna kembali ke topik camilan Pawon Risra.
+2. Berikan jawaban yang singkat, padat, dan ramah.
         `;
 
         let lastError;
@@ -54,6 +54,8 @@ const generateChatResponse = async (userMessage) => {
 
             for (let attempt = 1; attempt <= MAX_RETRY; attempt++) {
                 try {
+                    const startTime = Date.now(); // Mulai hitung waktu (ms)
+
                     const chat = model.startChat({
                         history: [
                             { role: "user", parts: [{ text: systemInstruction }] },
@@ -62,6 +64,24 @@ const generateChatResponse = async (userMessage) => {
                     });
 
                     const result = await chat.sendMessage(userMessage);
+                    const latencyMs = Date.now() - startTime; // Hitung total waktu respons
+
+                    // Ambil data penggunaan token dari respons Gemini API
+                    const usage = result.response.usageMetadata;
+
+                    console.log('\n=== LOG EVALUASI AI (WEEK 13) ===');
+                    console.log(`Model Aktif   : ${modelName}`);
+                    console.log(`Prompt        : "${userMessage}"`);
+                    console.log(`Latency       : ${latencyMs} ms`);
+                    if (usage) {
+                        console.log(`Input Token   : ${usage.promptTokenCount}`);
+                        console.log(`Output Token  : ${usage.candidatesTokenCount}`);
+                        console.log(`Total Token   : ${usage.totalTokenCount}`);
+                    } else {
+                        console.log('Info Token    : Tidak tersedia dari provider');
+                    }
+                    console.log('=================================\n');
+
                     return result.response.text();
                 } catch (error) {
                     lastError = error;
