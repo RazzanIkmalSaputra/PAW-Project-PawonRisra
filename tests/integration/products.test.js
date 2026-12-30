@@ -24,7 +24,10 @@ describe('Integration Test - Endpoint API Produk & Checkout', () => {
     const payload = { nama: 'Basreng Pedas', kategori: 'Camilan', harga: 15000, keunggulan: 'Daun jeruk' };
     vi.spyOn(Product, 'create').mockResolvedValue({ id: 3, ...payload });
 
-    const res = await request(app).post('/api/produk').send(payload);
+    const res = await request(app)
+      .post('/api/produk')
+      .set('x-api-key', process.env.ADMIN_API_KEY)
+      .send(payload);
 
     expect(res.status).toBe(201);
     expect(res.body.sukses).toBe(true);
