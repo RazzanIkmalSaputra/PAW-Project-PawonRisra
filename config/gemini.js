@@ -1,8 +1,12 @@
 const { GoogleGenerativeAI } = require('@google/generative-ai');
 require('dotenv').config();
 
-const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
+if (!process.env.GEMINI_API_KEY && process.env.NODE_ENV !== 'test') {
+  console.warn('[Gemini Config] GEMINI_API_KEY belum diatur di file .env.');
+}
 
-const model = genAI.getGenerativeModel({ model: 'gemini-3.5-flash' });
+const modelName = process.env.GEMINI_MODEL || 'gemini-3.5-flash';
+const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY || '');
+const model = genAI.getGenerativeModel({ model: modelName });
 
-module.exports = { model, genAI }; 
+module.exports = { model, genAI, modelName };
