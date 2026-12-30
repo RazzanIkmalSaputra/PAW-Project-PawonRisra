@@ -1,5 +1,6 @@
-// controllers/product.controller.js
+﻿// controllers/product.controller.js
 const Product = require('../models/product.model');
+const { sendAdminNotification } = require('../config/telegram');
 
 // Helper Sanitasi & Validasi Input Produk
 function sanitizeAndValidateProduct(body) {
@@ -57,7 +58,7 @@ exports.getProductByIdAPI = async (req, res) => {
   }
 };
 
-// CREATE - Menambah produk baru (Dengan Validasi & Sanitasi)
+// CREATE - Menambah produk baru (Dengan Validasi, Sanitasi & Notifikasi Telegram)
 exports.createProductAPI = async (req, res) => {
   try {
     const { errors, data } = sanitizeAndValidateProduct(req.body);
@@ -66,6 +67,17 @@ exports.createProductAPI = async (req, res) => {
     }
 
     const newProduct = await Product.create(data);
+
+    // Kirim notifikasi ke Telegram Admin setelah produk berhasil dibuat
+    const pesan =
+      `🆕 *PRODUK BARU DITAMBAHKAN*\n\n` +
+      `Nama: ${newProduct.nama}\n` +
+      `Kategori: ${newProduct.kategori}\n` +
+      `Harga: Rp${Number(newProduct.harga).toLocaleString('id-ID')}\n` +
+      `Status: Berhasil disimpan`;
+
+    sendAdminNotification(pesan);
+
     res.status(201).json({ sukses: true, pesan: 'Produk berhasil ditambahkan', data: newProduct });
   } catch (error) {
     res.status(500).json({ sukses: false, pesan: 'Gagal menyimpan produk ke database.' });
