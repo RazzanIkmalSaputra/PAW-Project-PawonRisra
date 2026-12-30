@@ -26,7 +26,7 @@ Aplikasi web full-stack untuk katalog dan pemesanan camilan **Pawon Risra** (ker
    ```bash
    npm install
    ```
-3. Salin `.env.example` menjadi `.env`, lalu isi semua kredensial yang diperlukan (PostgreSQL sesuai `config/database.js`, `SESSION_SECRET`, `ADMIN_USERNAME`, `ADMIN_PASSWORD`, `GEMINI_API_KEY`, dan kredensial Telegram jika digunakan).
+3. Salin `.env.example` menjadi `.env`, lalu isi semua kredensial yang diperlukan (PostgreSQL, `SESSION_SECRET`, `ADMIN_USERNAME`, `ADMIN_PASSWORD`, `GEMINI_API_KEY`, dan kredensial Telegram jika digunakan).
 4. Jalankan server:
    ```bash
    # Mode development (auto-reload)
