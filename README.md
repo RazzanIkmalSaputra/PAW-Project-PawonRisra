@@ -1,3 +1,8 @@
+Hasil Di Telegram
+
+<img width="738" height="1600" alt="WhatsApp Image 2026-12-23 at 21 33 41" src="https://github.com/user-attachments/assets/cfb3fa6a-37b2-497a-9e9a-1428a27803da" />
+
+
 Hasil Unit Testing ("npm run test:unit")
 
 <img width="1075" height="726" alt="image" src="https://github.com/user-attachments/assets/dd469005-d4a0-48bd-8d20-099fcb3c11af" />
