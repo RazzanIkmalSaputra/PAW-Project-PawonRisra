@@ -1,18 +1,31 @@
-﻿// controllers/product.controller.js
+﻿// controllers/Product.controller.js
 const Product = require('../models/product.model');
 const { sendAdminNotification } = require('../config/telegram');
 
+const PG_INT_MAX = 2147483647;
+const VALID_STOK = new Set(['Tersedia', 'Habis']);
+
+const escapeMarkdown = (text = '') => String(text).replace(/([_*`\[])/g, '\\$1');
+
+function parsePositiveId(raw) {
+  const str = String(raw ?? '');
+  if (!/^\d+$/.test(str)) return null;
+  const num = Number(str);
+  return Number.isSafeInteger(num) && num > 0 && num <= PG_INT_MAX ? num : null;
+}
+
 // Helper Sanitasi & Validasi Input Produk
-function sanitizeAndValidateProduct(body) {
+function sanitizeAndValidateProduct(body = {}) {
+  const safeBody = body && typeof body === 'object' ? body : {};
   const cleanText = (val) =>
     typeof val === 'string'
       ? val.trim().replace(/<[^>]*>/g, '') // Hapus spasi tepi & tag HTML
       : '';
 
-  const nama = cleanText(body.nama);
-  const kategori = cleanText(body.kategori);
-  const keunggulan = cleanText(body.keunggulan);
-  const hargaNum = Number(body.harga);
+  const nama = cleanText(safeBody.nama);
+  const kategori = cleanText(safeBody.kategori);
+  const keunggulan = cleanText(safeBody.keunggulan);
+  const hargaNum = Number(safeBody.harga);
 
   const errors = [];
   if (!nama || nama.length < 2) {
@@ -22,39 +35,57 @@ function sanitizeAndValidateProduct(body) {
     errors.push('Kategori produk wajib diisi.');
   }
   if (
-    body.harga === undefined ||
-    body.harga === '' ||
+    safeBody.harga === undefined ||
+    String(safeBody.harga).trim() === '' ||
     !Number.isInteger(hargaNum) ||
     hargaNum <= 0 ||
-    hargaNum > 2147483647
+    hargaNum > PG_INT_MAX
   ) {
     errors.push('Harga harus berupa bilangan bulat positif maksimal Rp 2.147.483.647.');
   }
 
-  return {
-    errors,
-    data: { nama, kategori, harga: hargaNum, keunggulan }
-  };
+  const data = { nama, kategori, harga: hargaNum, keunggulan };
+
+  if (safeBody.status_stok !== undefined && String(safeBody.status_stok).trim() !== '') {
+    const statusStok = cleanText(safeBody.status_stok);
+    if (!VALID_STOK.has(statusStok)) {
+      errors.push('Status stok tidak valid. Pilihan: Tersedia atau Habis.');
+    } else {
+      data.status_stok = statusStok;
+    }
+  }
+
+  return { errors, data };
 }
 
 // READ ALL - Menampilkan semua produk
 exports.getAllProductsAPI = async (req, res) => {
   try {
-    const products = await Product.findAll();
-    res.json({ sukses: true, data: products });
+    const products = await Product.findAll({ order: [['id', 'DESC']] });
+    return res.json({ sukses: true, data: products });
   } catch (error) {
-    res.status(500).json({ sukses: false, pesan: 'Terjadi kesalahan pada server.' });
+    console.error('[Get All Products Error]', error);
+    return res.status(500).json({ sukses: false, pesan: 'Terjadi kesalahan pada server.' });
   }
 };
 
 // READ ONE - Menampilkan satu produk berdasarkan ID
 exports.getProductByIdAPI = async (req, res) => {
   try {
-    const product = await Product.findByPk(req.params.id);
-    if (!product) return res.status(404).json({ sukses: false, pesan: 'Produk tidak ditemukan' });
-    res.json({ sukses: true, data: product });
+    const productId = parsePositiveId(req.params.id);
+    if (!productId) {
+      return res.status(400).json({ sukses: false, pesan: 'ID produk tidak valid' });
+    }
+
+    const product = await Product.findByPk(productId);
+    if (!product) {
+      return res.status(404).json({ sukses: false, pesan: 'Produk tidak ditemukan' });
+    }
+
+    return res.json({ sukses: true, data: product });
   } catch (error) {
-    res.status(500).json({ sukses: false, pesan: 'Terjadi kesalahan pada server.' });
+    console.error('[Get Product By ID Error]', error);
+    return res.status(500).json({ sukses: false, pesan: 'Terjadi kesalahan pada server.' });
   }
 };
 
@@ -71,24 +102,34 @@ exports.createProductAPI = async (req, res) => {
     // Kirim notifikasi ke Telegram Admin setelah produk berhasil dibuat
     const pesan =
       `🆕 *PRODUK BARU DITAMBAHKAN*\n\n` +
-      `Nama: ${newProduct.nama}\n` +
-      `Kategori: ${newProduct.kategori}\n` +
+      `Nama: ${escapeMarkdown(newProduct.nama)}\n` +
+      `Kategori: ${escapeMarkdown(newProduct.kategori)}\n` +
       `Harga: Rp${Number(newProduct.harga).toLocaleString('id-ID')}\n` +
       `Status: Berhasil disimpan`;
 
-    sendAdminNotification(pesan);
+    Promise.resolve()
+      .then(() => sendAdminNotification(pesan))
+      .catch((err) => console.error('[Telegram Produk Error]', err.message));
 
-    res.status(201).json({ sukses: true, pesan: 'Produk berhasil ditambahkan', data: newProduct });
+    return res.status(201).json({ sukses: true, pesan: 'Produk berhasil ditambahkan', data: newProduct });
   } catch (error) {
-    res.status(500).json({ sukses: false, pesan: 'Gagal menyimpan produk ke database.' });
+    console.error('[Create Product Error]', error);
+    return res.status(500).json({ sukses: false, pesan: 'Gagal menyimpan produk ke database.' });
   }
 };
 
 // UPDATE - Memperbarui produk (Dengan Validasi & Sanitasi)
 exports.updateProductAPI = async (req, res) => {
   try {
-    const product = await Product.findByPk(req.params.id);
-    if (!product) return res.status(404).json({ sukses: false, pesan: 'Produk tidak ditemukan' });
+    const productId = parsePositiveId(req.params.id);
+    if (!productId) {
+      return res.status(400).json({ sukses: false, pesan: 'ID produk tidak valid' });
+    }
+
+    const product = await Product.findByPk(productId);
+    if (!product) {
+      return res.status(404).json({ sukses: false, pesan: 'Produk tidak ditemukan' });
+    }
 
     const { errors, data } = sanitizeAndValidateProduct(req.body);
     if (errors.length > 0) {
@@ -96,21 +137,30 @@ exports.updateProductAPI = async (req, res) => {
     }
 
     await product.update(data);
-    res.json({ sukses: true, pesan: 'Produk berhasil diperbarui', data: product });
+    return res.json({ sukses: true, pesan: 'Produk berhasil diperbarui', data: product });
   } catch (error) {
-    res.status(500).json({ sukses: false, pesan: 'Gagal memperbarui produk.' });
+    console.error('[Update Product Error]', error);
+    return res.status(500).json({ sukses: false, pesan: 'Gagal memperbarui produk.' });
   }
 };
 
 // DELETE - Menghapus produk
 exports.deleteProductAPI = async (req, res) => {
   try {
-    const product = await Product.findByPk(req.params.id);
-    if (!product) return res.status(404).json({ sukses: false, pesan: 'Produk tidak ditemukan' });
+    const productId = parsePositiveId(req.params.id);
+    if (!productId) {
+      return res.status(400).json({ sukses: false, pesan: 'ID produk tidak valid' });
+    }
+
+    const product = await Product.findByPk(productId);
+    if (!product) {
+      return res.status(404).json({ sukses: false, pesan: 'Produk tidak ditemukan' });
+    }
 
     await product.destroy();
-    res.json({ sukses: true, pesan: 'Produk berhasil dihapus' });
+    return res.json({ sukses: true, pesan: 'Produk berhasil dihapus' });
   } catch (error) {
-    res.status(500).json({ sukses: false, pesan: 'Gagal menghapus produk.' });
+    console.error('[Delete Product Error]', error);
+    return res.status(500).json({ sukses: false, pesan: 'Gagal menghapus produk.' });
   }
 };
