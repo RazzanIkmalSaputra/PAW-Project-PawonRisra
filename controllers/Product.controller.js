@@ -1,9 +1,12 @@
 ﻿// controllers/Product.controller.js
+const path = require('path');
+const fs = require('fs');
 const Product = require('../models/product.model');
 const { sendAdminNotification } = require('../config/telegram');
 
 const PG_INT_MAX = 2147483647;
 const VALID_STOK = new Set(['Tersedia', 'Habis']);
+const uploadsDir = path.join(__dirname, '..', 'uploads');
 
 const escapeMarkdown = (text = '') => String(text).replace(/([_*`\[])/g, '\\$1');
 
@@ -12,6 +15,18 @@ function parsePositiveId(raw) {
   if (!/^\d+$/.test(str)) return null;
   const num = Number(str);
   return Number.isSafeInteger(num) && num > 0 && num <= PG_INT_MAX ? num : null;
+}
+
+function hapusGambarLama(gambarPath) {
+  if (typeof gambarPath !== 'string' || !gambarPath.startsWith('/uploads/')) return;
+  const filePath = path.join(uploadsDir, path.basename(gambarPath));
+  if (fs.existsSync(filePath)) {
+    fs.unlink(filePath, (err) => {
+      if (err && err.code !== 'ENOENT') {
+        console.error('[Hapus Gambar Error]', err.message);
+      }
+    });
+  }
 }
 
 // Helper Sanitasi & Validasi Input Produk
@@ -144,7 +159,7 @@ exports.updateProductAPI = async (req, res) => {
   }
 };
 
-// DELETE - Menghapus produk
+// DELETE - Menghapus produk beserta file gambar lokal
 exports.deleteProductAPI = async (req, res) => {
   try {
     const productId = parsePositiveId(req.params.id);
@@ -157,7 +172,10 @@ exports.deleteProductAPI = async (req, res) => {
       return res.status(404).json({ sukses: false, pesan: 'Produk tidak ditemukan' });
     }
 
+    const gambarLama = product.gambar;
     await product.destroy();
+    hapusGambarLama(gambarLama);
+
     return res.json({ sukses: true, pesan: 'Produk berhasil dihapus' });
   } catch (error) {
     console.error('[Delete Product Error]', error);
