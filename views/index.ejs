@@ -5,7 +5,7 @@
   <header class="bg-white border-b border-gray-200 sticky top-0 z-40 shadow-sm">
     <div class="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
       <a href="/" class="text-2xl font-extrabold tracking-tight text-amber-800"><%= namaToko %></a>
-      <nav class="hidden md:flex gap-6 text-sm font-semibold text-gray-600">
+      <nav class="hidden md:flex items-center gap-6 text-sm font-semibold text-gray-600">
         <a href="#produk" class="hover:text-amber-800">Katalog</a>
         <a href="/api/produk" class="hover:text-amber-800">REST API</a>
         <a href="/admin/login" class="bg-gray-900 text-white px-4 py-2 rounded-lg hover:bg-gray-800">Login Admin</a>
@@ -38,10 +38,10 @@
         <% produk.forEach(function (p) { %>
           <!-- KARTU PRODUK -->
           <div class="bg-white rounded-2xl shadow-sm hover:shadow-lg transition-shadow duration-300 border border-gray-100 flex flex-col overflow-hidden relative group">
-            
+
             <!-- GAMBAR -->
             <div class="bg-gray-100 h-56 p-4 flex items-center justify-center overflow-hidden">
-              <% if(p.gambar) { %>
+              <% if (p.gambar) { %>
                 <img src="<%= p.gambar %>" alt="<%= p.nama %>" class="w-full h-full object-cover rounded-xl group-hover:scale-105 transition-transform duration-500">
               <% } else { %>
                 <span class="text-gray-400 text-sm font-medium">Tanpa Gambar</span>
@@ -55,15 +55,15 @@
                 <span class="w-2 h-2 rounded-full bg-amber-500"></span>
                 <span class="text-[10px] font-bold text-gray-500 tracking-widest uppercase"><%= p.kategori %></span>
               </div>
-              
+
               <h3 class="text-lg font-bold text-gray-900 leading-tight mb-2"><%= p.nama %></h3>
               <p class="text-xs text-gray-500 line-clamp-2 mb-6 flex-grow"><%= p.keunggulan %></p>
-              
+
               <!-- FOOTER CARD (Harga & Tombol) -->
               <div class="flex items-center justify-between mt-auto">
                 <div class="flex flex-col">
                   <span class="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Harga</span>
-                  <span class="text-base font-extrabold text-gray-900">Rp <%= p.harga.toLocaleString('id-ID') %></span>
+                  <span class="text-base font-extrabold text-gray-900">Rp <%= Number(p.harga).toLocaleString('id-ID') %></span>
                 </div>
 
                 <% if (p.status_stok !== 'Habis') { %>
@@ -89,20 +89,20 @@
       <h2 class="text-2xl font-extrabold tracking-tight text-gray-900 mb-4">Tanya Asisten AI</h2>
       <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-200">
         <div id="chat-box" style="height: 300px; overflow-y: scroll; padding: 15px; margin-bottom: 10px; border-radius: 8px; background-color: #f9fafb;">
-            <div style="margin-bottom: 8px;"><strong>AI:</strong> Halo! Ada yang ingin ditanyakan seputar produk Pawon Risra?</div>
+          <div style="margin-bottom: 8px;"><strong>AI:</strong> Halo! Ada yang ingin ditanyakan seputar produk Pawon Risra?</div>
         </div>
         <div class="flex gap-2">
-            <input type="text" id="chat-input" placeholder="Tanya tentang keripik atau kacang..." class="flex-1 border border-gray-300 rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-amber-500" />
-            <button id="send-btn" class="bg-amber-700 hover:bg-amber-800 text-white font-bold py-3 px-6 rounded-lg transition">Kirim</button>
+          <input type="text" id="chat-input" placeholder="Tanya tentang keripik atau kacang..." class="flex-1 border border-gray-300 rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-amber-500" />
+          <button id="send-btn" class="bg-amber-700 hover:bg-amber-800 text-white font-bold py-3 px-6 rounded-lg transition">Kirim</button>
         </div>
       </div>
     </section>
   </main>
 
   <!-- ==================== UI KERANJANG ==================== -->
-  
+
   <!-- Tombol Melayang Keranjang -->
-  <button onclick="toggleKeranjang()" class="fixed bottom-8 right-8 bg-amber-600 hover:bg-amber-700 text-white p-4 rounded-full shadow-2xl flex items-center justify-center transition-transform hover:scale-105 z-40 group">
+  <button onclick="toggleKeranjang()" class="fixed bottom-8 right-8 bg-amber-600 hover:bg-amber-700 text-white p-4 rounded-full shadow-2xl flex items-center justify-center transition-transform hover:scale-105 z-40 group" aria-label="Buka keranjang belanja">
     <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" /></svg>
     <!-- Badge Angka -->
     <span id="keranjang-badge" class="absolute -top-1 -right-1 bg-red-500 text-white text-xs font-bold w-6 h-6 flex items-center justify-center rounded-full border-2 border-white hidden">0</span>
@@ -114,11 +114,11 @@
       <!-- Header Panel -->
       <div class="p-6 border-b border-gray-100 flex justify-between items-center bg-gray-50">
         <h2 class="text-xl font-bold text-gray-900">Keranjang Belanja</h2>
-        <button onclick="toggleKeranjang()" class="text-gray-400 hover:text-red-500">
+        <button onclick="toggleKeranjang()" class="text-gray-400 hover:text-red-500" aria-label="Tutup keranjang belanja">
           <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
         </button>
       </div>
-      
+
       <!-- List Item Keranjang -->
       <div id="keranjang-items" class="flex-1 overflow-y-auto p-6 space-y-4">
         <p class="text-gray-500 text-center mt-10">Keranjang masih kosong.</p>
@@ -132,7 +132,7 @@
         </div>
         <input type="text" id="checkout-nama" placeholder="Nama Lengkap" class="w-full border border-gray-300 p-3 rounded-lg mb-3 focus:outline-none focus:ring-2 focus:ring-amber-500">
         <textarea id="checkout-alamat" placeholder="Alamat Pengiriman" class="w-full border border-gray-300 p-3 rounded-lg mb-4 focus:outline-none focus:ring-2 focus:ring-amber-500" rows="2"></textarea>
-        <button onclick="prosesCheckout()" class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-3 rounded-lg flex items-center justify-center gap-2 shadow-lg transition">
+        <button id="checkout-btn" onclick="prosesCheckout()" class="w-full bg-green-600 hover:bg-green-700 disabled:bg-gray-400 text-white font-bold py-3 rounded-lg flex items-center justify-center gap-2 shadow-lg transition">
           Kirim Pesanan ke WhatsApp
         </button>
       </div>
@@ -141,7 +141,7 @@
 
   <!-- SCRIPT LOGIKA -->
   <script>
-    // --- 1. LOGIKA KERANJANG & ATRIBUT AMAN ---
+    // --- 1. LOGIKA KERANJANG & RENDER AMAN (TANPA innerHTML DINAMIS) ---
     let keranjang = [];
 
     function tambahDariTombol(button) {
@@ -152,54 +152,87 @@
     }
 
     function tambahKeKeranjang(id, nama, harga) {
-      const itemAda = keranjang.find(item => item.id === id);
+      const itemAda = keranjang.find((item) => item.id === id);
       if (itemAda) {
         itemAda.qty += 1;
       } else {
         keranjang.push({ id, nama, harga, qty: 1 });
       }
       updateKeranjangUI();
-      
+
       const badge = document.getElementById('keranjang-badge');
       badge.classList.add('scale-150');
       setTimeout(() => badge.classList.remove('scale-150'), 200);
     }
 
     function hapusItem(id) {
-      keranjang = keranjang.filter(item => item.id !== id);
+      keranjang = keranjang.filter((item) => item.id !== id);
       updateKeranjangUI();
+    }
+
+    function createTrashIcon() {
+      const svgNS = 'http://www.w3.org/2000/svg';
+      const svg = document.createElementNS(svgNS, 'svg');
+      svg.setAttribute('xmlns', svgNS);
+      svg.setAttribute('class', 'h-5 w-5');
+      svg.setAttribute('fill', 'none');
+      svg.setAttribute('viewBox', '0 0 24 24');
+      svg.setAttribute('stroke', 'currentColor');
+
+      const path = document.createElementNS(svgNS, 'path');
+      path.setAttribute('stroke-linecap', 'round');
+      path.setAttribute('stroke-linejoin', 'round');
+      path.setAttribute('stroke-width', '2');
+      path.setAttribute('d', 'M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16');
+      svg.appendChild(path);
+      return svg;
     }
 
     function updateKeranjangUI() {
       const container = document.getElementById('keranjang-items');
       const totalEl = document.getElementById('keranjang-total');
       const badge = document.getElementById('keranjang-badge');
-      
+
       let totalHarga = 0;
       let totalBarang = 0;
-      container.innerHTML = '';
+      container.textContent = '';
 
       if (keranjang.length === 0) {
-        container.innerHTML = '<p class="text-gray-500 text-center mt-10">Keranjang masih kosong.</p>';
+        const emptyText = document.createElement('p');
+        emptyText.className = 'text-gray-500 text-center mt-10';
+        emptyText.textContent = 'Keranjang masih kosong.';
+        container.appendChild(emptyText);
         badge.classList.add('hidden');
       } else {
-        keranjang.forEach(item => {
+        keranjang.forEach((item) => {
           totalHarga += item.harga * item.qty;
           totalBarang += item.qty;
-          
-          container.innerHTML += `
-            <div class="flex justify-between items-center bg-white p-3 rounded-lg border border-gray-100 shadow-sm">
-              <div>
-                <p class="font-bold text-gray-900">${item.nama}</p>
-                <p class="text-sm text-gray-500">${item.qty}x Rp ${item.harga.toLocaleString('id-ID')}</p>
-              </div>
-              <button onclick="hapusItem('${item.id}')" class="text-red-500 hover:bg-red-50 p-2 rounded">
-                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
-              </button>
-            </div>
-          `;
+
+          const row = document.createElement('div');
+          row.className = 'flex justify-between items-center bg-white p-3 rounded-lg border border-gray-100 shadow-sm';
+
+          const info = document.createElement('div');
+          const namaEl = document.createElement('p');
+          namaEl.className = 'font-bold text-gray-900';
+          namaEl.textContent = item.nama;
+
+          const hargaEl = document.createElement('p');
+          hargaEl.className = 'text-sm text-gray-500';
+          hargaEl.textContent = `${item.qty}x Rp ${Number(item.harga).toLocaleString('id-ID')}`;
+
+          info.append(namaEl, hargaEl);
+
+          const btnHapus = document.createElement('button');
+          btnHapus.type = 'button';
+          btnHapus.className = 'text-red-500 hover:bg-red-50 p-2 rounded';
+          btnHapus.setAttribute('aria-label', `Hapus ${item.nama}`);
+          btnHapus.appendChild(createTrashIcon());
+          btnHapus.addEventListener('click', () => hapusItem(item.id));
+
+          row.append(info, btnHapus);
+          container.appendChild(row);
         });
-        badge.textContent = totalBarang;
+        badge.textContent = String(totalBarang);
         badge.classList.remove('hidden');
       }
       totalEl.textContent = 'Rp ' + totalHarga.toLocaleString('id-ID');
@@ -212,13 +245,17 @@
 
     async function prosesCheckout() {
       if (keranjang.length === 0) return alert('Keranjang belanja masih kosong!');
-      
-      const nama = document.getElementById('checkout-nama').value.trim();
-      const alamat = document.getElementById('checkout-alamat').value.trim();
-      
+
+      const namaInput = document.getElementById('checkout-nama');
+      const alamatInput = document.getElementById('checkout-alamat');
+      const checkoutBtn = document.getElementById('checkout-btn');
+
+      const nama = namaInput.value.trim();
+      const alamat = alamatInput.value.trim();
+
       if (!nama || !alamat) return alert('Mohon isi Nama Lengkap dan Alamat Pengiriman.');
 
-      let detailPesanan = "";
+      let detailPesanan = '';
       let totalAkhir = 0;
 
       keranjang.forEach((item, index) => {
@@ -226,46 +263,64 @@
         totalAkhir += item.harga * item.qty;
       });
 
+      checkoutBtn.disabled = true;
+      checkoutBtn.textContent = 'Menyimpan Pesanan...';
+
       try {
-        await fetch('/api/checkout', {
+        const response = await fetch('/api/checkout', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             nama_pelanggan: nama,
             alamat: alamat,
-            detail_pesanan: detailPesanan,
-            total_harga: totalAkhir
-          })
+            detail_pesanan: detailPesanan.trim(),
+            total_harga: totalAkhir,
+          }),
         });
+
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok || !result.success) {
+          alert(result.error || 'Gagal menyimpan pesanan. Silakan coba lagi.');
+          return;
+        }
       } catch (err) {
-        console.error("Gagal merekam pesanan ke database", err);
+        console.error('Gagal merekam pesanan ke database', err);
+        alert('Gagal terhubung ke server. Periksa koneksi Anda lalu coba lagi.');
+        return;
+      } finally {
+        checkoutBtn.disabled = false;
+        checkoutBtn.textContent = 'Kirim Pesanan ke WhatsApp';
       }
 
-      const nomorTujuan = "6282195426429";
-      const pesanWA = encodeURIComponent(`Halo admin Pawon Risra!\nIbu/Bapak ingin memesan camilan:\n\n📦 *DAFTAR PESANAN*:\n${detailPesanan}\n💵 *Total Subtotal*: Rp ${totalAkhir.toLocaleString('id-ID')}\n\n📝 *DATA PENGIRIMAN*:\n- Nama: ${nama}\n- Alamat: ${alamat}\n\nMohon infokan total biaya beserta ongkirnya ya. Terima kasih!`);
-      
+      const nomorTujuan = '6282195426429';
+      const pesanWA = encodeURIComponent(
+        `Halo admin Pawon Risra!\nIbu/Bapak ingin memesan camilan:\n\n📦 *DAFTAR PESANAN*:\n${detailPesanan}\n💵 *Total Subtotal*: Rp ${totalAkhir.toLocaleString('id-ID')}\n\n📝 *DATA PENGIRIMAN*:\n- Nama: ${nama}\n- Alamat: ${alamat}\n\nMohon infokan total biaya beserta ongkirnya ya. Terima kasih!`
+      );
+
       window.open(`https://wa.me/${nomorTujuan}?text=${pesanWA}`, '_blank');
 
       keranjang = [];
+      namaInput.value = '';
+      alamatInput.value = '';
       updateKeranjangUI();
       toggleKeranjang();
     }
 
-// --- 2. LOGIKA AI GEMINI (AMAN DARI XSS) ---
+    // --- 2. LOGIKA AI GEMINI (AMAN DARI XSS) ---
     document.addEventListener('DOMContentLoaded', () => {
       const chatBox = document.getElementById('chat-box');
       const chatInput = document.getElementById('chat-input');
       const sendBtn = document.getElementById('send-btn');
 
       const setSafeChatContent = (element, sender, text, isItalic = false, isError = false) => {
-        element.textContent = ''; // Bersihkan isi dengan aman
+        element.textContent = '';
         const strong = document.createElement('strong');
         strong.textContent = `${sender}: `;
         element.appendChild(strong);
 
         const contentSpan = document.createElement(isItalic ? 'em' : 'span');
         if (isError) contentSpan.style.color = 'red';
-        contentSpan.textContent = text; // textContent otomatis me-escape karakter < > & " '
+        contentSpan.textContent = text;
         element.appendChild(contentSpan);
       };
 
@@ -294,13 +349,13 @@
           const response = await fetch('/api/chat', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ message })
+            body: JSON.stringify({ message }),
           });
-          const result = await response.json();
-          if (result.success) {
+          const result = await response.json().catch(() => ({}));
+          if (response.ok && result.success && result.data && result.data.reply) {
             setSafeChatContent(loadingMsg, 'AI', result.data.reply);
           } else {
-            setSafeChatContent(loadingMsg, 'AI (Error)', result.message, false, true);
+            setSafeChatContent(loadingMsg, 'AI (Error)', result.message || 'Terjadi kesalahan saat memproses pesan.', false, true);
           }
         } catch (error) {
           setSafeChatContent(loadingMsg, 'AI (Error)', 'Gagal terhubung.', false, true);
@@ -308,10 +363,11 @@
           sendBtn.disabled = false;
         }
       });
-      chatInput.addEventListener('keypress', (e) => { if (e.key === 'Enter') sendBtn.click(); });
+
+      chatInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') sendBtn.click();
+      });
     });
   </script>
 
 <%- include('partials/footer') %>
-</body>
-</html>
