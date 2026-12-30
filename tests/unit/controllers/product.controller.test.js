@@ -19,6 +19,16 @@ describe('Unit Test - Product Controller', () => {
     expect(res.json).toHaveBeenCalledWith({ sukses: true, data: mockProducts });
   });
 
+  it('getProductByIdAPI harus mengembalikan 400 jika ID produk tidak valid', async () => {
+    const req = { params: { id: 'abc' } };
+    const res = { json: vi.fn(), status: vi.fn().mockReturnThis() };
+
+    await productController.getProductByIdAPI(req, res);
+
+    expect(res.status).toHaveBeenCalledWith(400);
+    expect(res.json).toHaveBeenCalledWith({ sukses: false, pesan: 'ID produk tidak valid' });
+  });
+
   it('getProductByIdAPI harus mengembalikan 404 jika ID produk tidak ditemukan', async () => {
     vi.spyOn(Product, 'findByPk').mockResolvedValue(null);
     const req = { params: { id: 999 } };
@@ -27,7 +37,7 @@ describe('Unit Test - Product Controller', () => {
     await productController.getProductByIdAPI(req, res);
 
     expect(res.status).toHaveBeenCalledWith(404);
-    expect(res.json).toHaveBeenCalledWith({ pesan: 'Produk tidak ditemukan' });
+    expect(res.json).toHaveBeenCalledWith({ sukses: false, pesan: 'Produk tidak ditemukan' });
   });
 
   it('createProductAPI harus menyimpan produk baru dan mengembalikan status 201', async () => {
@@ -45,6 +55,42 @@ describe('Unit Test - Product Controller', () => {
       pesan: 'Produk berhasil ditambahkan',
       data: { id: 3, ...newItem },
     });
+  });
+
+  it('createProductAPI harus menolak harga di luar batas integer PostgreSQL (400)', async () => {
+    const req = {
+      body: { nama: 'Keripik Sultan', kategori: 'Keripik', harga: 99999999999, keunggulan: 'Mahal' },
+    };
+    const res = { json: vi.fn(), status: vi.fn().mockReturnThis() };
+
+    await productController.createProductAPI(req, res);
+
+    expect(res.status).toHaveBeenCalledWith(400);
+    expect(res.json).toHaveBeenCalledWith(
+      expect.objectContaining({
+        sukses: false,
+        pesan: 'Validasi gagal',
+        errors: expect.any(Array),
+      })
+    );
+  });
+
+  it('createProductAPI harus membersihkan tag HTML dari nama produk', async () => {
+    const createSpy = vi.spyOn(Product, 'create').mockImplementation(async (data) => ({ id: 4, ...data }));
+    const req = {
+      body: { nama: '<b>Keripik Singkong Balado</b>', kategori: 'Keripik', harga: 15000, keunggulan: '<i>Pedas</i>' },
+    };
+    const res = { json: vi.fn(), status: vi.fn().mockReturnThis() };
+
+    await productController.createProductAPI(req, res);
+
+    expect(createSpy).toHaveBeenCalledWith({
+      nama: 'Keripik Singkong Balado',
+      kategori: 'Keripik',
+      harga: 15000,
+      keunggulan: 'Pedas',
+    });
+    expect(res.status).toHaveBeenCalledWith(201);
   });
 
   it('updateProductAPI harus memperbarui data produk yang ada', async () => {
