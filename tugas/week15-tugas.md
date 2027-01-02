@@ -1,0 +1,17 @@
+## 5. End-to-End Testing (Video)
+- **Link Video:** (https://drive.google.com/file/d/1wpIwGcO9gX3D9MVrHd1-ilQbJPHjwvqN/view?usp=sharing)
+- **Durasi:** `04:29` (`269,6 detik`)
+- **Cakupan Skenario:** Alur pelanggan dari katalog, keranjang, validasi checkout kosong (gagal), checkout sukses & redirect WhatsApp, Asisten AI Gemini (pertanyaan katalog & *guardrail* luar topik), alur admin (login gagal/sukses, tambah produk + upload gambar, ubah status stok `Habis`, proses pesanan `Baru → Diproses → Selesai`, logout), serta cek endpoint `/health` dan `/ready`.
+- **Timestamp:**
+  - `00:00` — Katalog produk & beranda (`F-01`, `F-06`)
+  - `00:15` — Keranjang belanja (`F-02`)
+  - `00:29` — Validasi checkout kosong ditolak (`F-02`)
+  - `00:40` — Checkout sukses & format WhatsApp (`F-02`, `F-05`)
+  - `01:11` — Asisten AI Gemini: info produk & *guardrail* luar topik (`F-06`)
+  - `02:08` — Login admin gagal (`Username atau password salah!`) (`F-04`)
+  - `02:25` — Login admin berhasil & dashboard produk (`F-04`)
+  - `02:30` — Tambah produk `basreng` + upload gambar (`F-04`)
+  - `03:30` — Edit status stok `basreng` menjadi `Habis` (`F-04`)
+  - `03:44` — Rekap & pembaruan status pesanan `Baru → Diproses → Selesai` (`F-03`)
+  - `04:06` — Logout & kembali ke katalog 3 produk (`F-01`, `F-03`, `F-04`)
+  - `04:14` — Monitoring `/health` & `/ready` (P15)
